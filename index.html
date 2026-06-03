@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Total Cost: API + Infra — FlexiOffice AI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0d14;
+      --surface: #111520;
+      --card: #161c2e;
+      --border: #1e2a42;
+      --accent1: #4f8ef7;
+      --accent2: #a259f7;
+      --accent3: #f7594f;
+      --accent4: #27d896;
+      --accent5: #f7b731;
+      --text: #e8edf5;
+      --muted: #7a8ba8;
+      --highlight: #253352;
+    }
+
+    html, body { height: 100%; overflow: hidden; font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); }
+
+    /* ── SLIDES ── */
+    .deck { width: 100vw; height: 100vh; position: relative; }
+
+    .slide {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      opacity: 0; transform: translateX(60px);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .slide.active {
+      opacity: 1; transform: translateX(0);
+      pointer-events: all;
+    }
+    .slide.exit {
+      opacity: 0; transform: translateX(-60px);
+    }
+
+    /* ── NAV ── */
+    .nav {
+      position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 1.2rem;
+      background: rgba(17,21,32,0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      padding: 0.6rem 1.4rem;
+      z-index: 100;
+    }
+    .nav button {
+      background: none; border: none; color: var(--text);
+      font-size: 1.1rem; cursor: pointer; padding: 0.3rem 0.6rem;
+      border-radius: 8px; transition: background 0.2s;
+    }
+    .nav button:hover { background: var(--highlight); }
+    .nav button:disabled { color: var(--muted); cursor: not-allowed; }
+    .slide-counter { font-size: 0.8rem; color: var(--muted); white-space: nowrap; min-width: 60px; text-align: center; }
+
+    .dots { display: flex; gap: 6px; }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--border); cursor: pointer;
+      transition: background 0.3s, transform 0.3s;
+    }
+    .dot.active { background: var(--accent1); transform: scale(1.3); }
+
+    /* ── SLIDE LAYOUTS ── */
+    .slide-inner {
+      flex: 1; display: flex; flex-direction: column;
+      padding: 3.5rem 5rem 6rem;
+      max-width: 1300px; margin: 0 auto; width: 100%;
+    }
+
+    .slide-tag {
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--accent1);
+      margin-bottom: 0.6rem;
+    }
+
+    h1.slide-title {
+      font-size: clamp(2rem, 4vw, 3.4rem);
+      font-weight: 800; line-height: 1.15;
+      background: linear-gradient(135deg, #e8edf5 30%, var(--accent1));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 0.8rem;
+    }
+    h2.slide-title {
+      font-size: clamp(1.6rem, 3vw, 2.6rem);
+      font-weight: 700; line-height: 1.2;
+      background: linear-gradient(135deg, #e8edf5 40%, var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 0.8rem;
+    }
+
+    .subtitle {
+      color: var(--muted); font-size: 1.05rem; font-weight: 400;
+      margin-bottom: 2.5rem; max-width: 700px;
+    }
+
+    /* ── GRID CARDS ── */
+    .card-grid { display: grid; gap: 1.2rem; }
+    .card-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+    .card-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+    .card-grid.cols-4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem 1.8rem;
+      transition: border-color 0.3s, transform 0.3s;
+    }
+    .card:hover { border-color: var(--accent1); transform: translateY(-2px); }
+
+    .card.accent-blue { border-top: 3px solid var(--accent1); }
+    .card.accent-purple { border-top: 3px solid var(--accent2); }
+    .card.accent-red { border-top: 3px solid var(--accent3); }
+    .card.accent-green { border-top: 3px solid var(--accent4); }
+    .card.accent-yellow { border-top: 3px solid var(--accent5); }
+
+    .card-label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.4rem; }
+    .card-value { font-size: 1.9rem; font-weight: 800; }
+    .card-value.blue { color: var(--accent1); }
+    .card-value.purple { color: var(--accent2); }
+    .card-value.green { color: var(--accent4); }
+    .card-value.yellow { color: var(--accent5); }
+    .card-sub { font-size: 0.82rem; color: var(--muted); margin-top: 0.3rem; }
+
+    /* ── TABLE ── */
+    .data-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    .data-table th {
+      background: var(--highlight); color: var(--muted);
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.07em;
+      text-transform: uppercase; padding: 0.7rem 1rem; text-align: left;
+    }
+    .data-table th:not(:first-child) { text-align: right; }
+    .data-table td { padding: 0.8rem 1rem; border-bottom: 1px solid var(--border); }
+    .data-table td:not(:first-child) { text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; }
+    .data-table tr:hover td { background: rgba(79,142,247,0.04); }
+    .data-table .highlight-row td { background: rgba(79,142,247,0.08); }
+    .data-table .highlight-row td:first-child { border-left: 3px solid var(--accent1); }
+    .badge {
+      display: inline-block; padding: 0.15rem 0.6rem;
+      border-radius: 20px; font-size: 0.7rem; font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+    .badge.rec { background: rgba(79,142,247,0.15); color: var(--accent1); }
+    .badge.lean { background: rgba(39,216,150,0.15); color: var(--accent4); }
+    .badge.quality { background: rgba(162,89,247,0.15); color: var(--accent2); }
+    .badge.buy { background: rgba(247,183,49,0.15); color: var(--accent5); }
+
+    /* ── BAR CHART ── */
+    .bar-wrap { display: flex; flex-direction: column; gap: 1rem; }
+    .bar-row { display: flex; align-items: center; gap: 1rem; }
+    .bar-name { min-width: 130px; font-size: 0.82rem; color: var(--muted); text-align: right; }
+    .bar-track { flex: 1; height: 28px; background: var(--highlight); border-radius: 6px; overflow: hidden; position: relative; }
+    .bar-fill {
+      height: 100%; border-radius: 6px;
+      display: flex; align-items: center; padding-left: 10px;
+      font-size: 0.78rem; font-weight: 700; color: #fff;
+      transition: width 1s cubic-bezier(.4,0,.2,1);
+    }
+    .bar-val { min-width: 90px; font-size: 0.82rem; font-family: 'JetBrains Mono', monospace; color: var(--text); }
+
+    /* ── SPLIT LAYOUT ── */
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: start; }
+    .split.wide-left { grid-template-columns: 1.4fr 1fr; }
+
+    /* ── LAYER DIAGRAM ── */
+    .layers { display: flex; flex-direction: column; gap: 4px; }
+    .layer-block {
+      border-radius: 12px; padding: 1.4rem 1.8rem;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .layer-api { background: linear-gradient(90deg, rgba(79,142,247,0.18), rgba(79,142,247,0.06)); border: 1px solid rgba(79,142,247,0.3); }
+    .layer-infra { background: linear-gradient(90deg, rgba(162,89,247,0.18), rgba(162,89,247,0.06)); border: 1px solid rgba(162,89,247,0.3); }
+    .layer-total { background: linear-gradient(90deg, rgba(39,216,150,0.18), rgba(39,216,150,0.06)); border: 1px solid rgba(39,216,150,0.3); margin-top: 8px; }
+    .layer-title { font-size: 0.95rem; font-weight: 700; }
+    .layer-desc { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .layer-amt { font-size: 1.5rem; font-weight: 800; }
+
+    /* ── DONUT ── */
+    .donut-wrap { display: flex; align-items: center; gap: 2.5rem; }
+    .donut-legend { display: flex; flex-direction: column; gap: 0.8rem; }
+    .legend-row { display: flex; align-items: center; gap: 0.8rem; font-size: 0.88rem; }
+    .legend-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+
+    /* ── CALLOUT ── */
+    .callout {
+      border-radius: 12px; padding: 1.2rem 1.5rem;
+      border-left: 4px solid;
+      background: var(--card);
+      font-size: 0.9rem; line-height: 1.6;
+    }
+    .callout.blue { border-color: var(--accent1); }
+    .callout.green { border-color: var(--accent4); }
+    .callout.yellow { border-color: var(--accent5); }
+    .callout.purple { border-color: var(--accent2); }
+
+    .callout strong { color: var(--text); }
+
+    /* ── COVER ── */
+    .cover-bg {
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 30% 40%, rgba(79,142,247,0.12) 0%, transparent 60%),
+                  radial-gradient(ellipse at 80% 70%, rgba(162,89,247,0.1) 0%, transparent 55%),
+                  var(--bg);
+    }
+    .cover-content { position: relative; z-index: 1; }
+
+    /* ── STEP LIST ── */
+    .step-list { display: flex; flex-direction: column; gap: 0.8rem; }
+    .step { display: flex; gap: 1rem; align-items: flex-start; }
+    .step-num {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--accent1); color: #fff;
+      font-size: 0.78rem; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-top: 1px;
+    }
+    .step-text { font-size: 0.9rem; line-height: 1.6; color: var(--muted); }
+    .step-text strong { color: var(--text); }
+
+    /* ── PILL TAGS ── */
+    .pill { display: inline-block; padding: 0.2rem 0.8rem; border-radius: 20px; font-size: 0.75rem; font-weight: 600; margin: 0.15rem; }
+    .pill.blue { background: rgba(79,142,247,0.15); color: var(--accent1); border: 1px solid rgba(79,142,247,0.25); }
+    .pill.purple { background: rgba(162,89,247,0.15); color: var(--accent2); border: 1px solid rgba(162,89,247,0.25); }
+    .pill.green { background: rgba(39,216,150,0.15); color: var(--accent4); border: 1px solid rgba(39,216,150,0.25); }
+    .pill.yellow { background: rgba(247,183,49,0.15); color: var(--accent5); border: 1px solid rgba(247,183,49,0.25); }
+
+    /* ── PROGRESS STACK (cost breakdown visual) ── */
+    .cost-stack { width: 100%; height: 52px; border-radius: 10px; overflow: hidden; display: flex; }
+    .stack-api { background: linear-gradient(90deg, var(--accent1), #3a7bd5); display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; }
+    .stack-infra { background: linear-gradient(90deg, var(--accent2), #8b5cf6); display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; }
+
+    .section-header { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.8rem; }
+
+    /* mobile guard */
+    @media (max-width: 768px) {
+      .slide-inner { padding: 2rem 1.5rem 5rem; }
+      .card-grid.cols-4 { grid-template-columns: 1fr 1fr; }
+      .card-grid.cols-3 { grid-template-columns: 1fr 1fr; }
+      .split { grid-template-columns: 1fr; }
+    }
+
+    /* ── KEYBOARD HINT ── */
+    .kbd-hint { position: fixed; top: 1.2rem; right: 1.5rem; font-size: 0.7rem; color: var(--muted); }
+    .kbd { display: inline-block; background: var(--card); border: 1px solid var(--border); border-radius: 4px; padding: 0.1rem 0.4rem; font-family: 'JetBrains Mono', monospace; }
+  </style>
+</head>
+<body>
+
+<div class="kbd-hint"><span class="kbd">←</span> <span class="kbd">→</span> arrow keys to navigate</div>
+
+<div class="deck" id="deck">
+
+  <!-- ══════════════════════ SLIDE 1 — COVER ══════════════════════ -->
+  <div class="slide active" id="slide-0">
+    <div class="cover-bg"></div>
+    <div class="slide-inner cover-content" style="justify-content:center; gap: 1rem;">
+      <div class="slide-tag">FlexiOffice AI · Cost Analysis 2026</div>
+      <h1 class="slide-title">Total Run Cost<br>API + Infrastructure</h1>
+      <p class="subtitle" style="font-size:1.15rem;">A complete monthly cost picture combining LLM generation costs and cloud infrastructure — at 10K DAU, full usage cap.</p>
+      <div style="display:flex; gap:1rem; flex-wrap:wrap; margin-top: 0.5rem;">
+        <span class="pill blue">Layer 1 — API (Variable)</span>
+        <span class="pill purple">Layer 2 — Infra (Fixed)</span>
+        <span class="pill green">10K DAU Scale</span>
+        <span class="pill yellow">$1 ≈ 122.5 BDT</span>
+      </div>
+      <div style="margin-top: 2.5rem; padding: 1.5rem 2rem; background: var(--card); border: 1px solid var(--border); border-radius: 16px; max-width: 560px;">
+        <div class="section-header">Headline Number</div>
+        <div style="font-size: 2.8rem; font-weight: 900; color: var(--accent4);">~$4,261 <span style="font-size: 1.1rem; color: var(--muted);">/ month</span></div>
+        <div style="color: var(--muted); font-size: 0.9rem; margin-top: 0.3rem;">~520K BDT/month · Recommended scenario · AWS HA + Hybrid API</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════ SLIDE 2 — MENTAL MODEL ══════════════════════ -->
+  <div class="slide" id="slide-1">
+    <div class="slide-inner">
+      <div class="slide-tag">Slide 2 of 9 · Architecture</div>
+      <h2 class="slide-title">Two Layers That Don't Overlap</h2>
+      <p class="subtitle">The total monthly bill is simply Layer 1 + Layer 2 — no double-counting, no overlap.</p>
+
+      <div class="layers" style="margin-bottom: 2rem;">
+        <div class="layer-block layer-api">
+          <div>
+            <div class="layer-title" style="color: var(--accent1);">⚡ Layer 1 — API (LLM Generation)</div>
+            <div class="layer-desc">Gemini Flash-Lite / GPT-4o Mini / Gemini 2.5 Flash · Variable, per-token · Answer generation only</div>
+            <div style="margin-top: 0.6rem; display:flex; gap:0.5rem; flex-wrap:wrap;">
+              <span class="pill blue">Path A: 290K BDT</span>
+              <span class="pill blue">Path B: 411K BDT</span>
+              <span class="pill blue">Path C: 436K BDT</span>
+            </div>
+          </div>
+          <div class="layer-amt" style="color: var(--accent1); text-align:right; white-space:nowrap; padding-left:1rem;">72–82%<br><span style="font-size:0.75rem; color:var(--muted); font-weight:400;">of total bill</span></div>
+        </div>
+        <div style="text-align:center; color: var(--muted); font-size:0.8rem; padding: 0.3rem;">+ (self-hosted embeddings — eliminates embedding API cost entirely)</div>
+        <div class="layer-block layer-infra">
+          <div>
+            <div class="layer-title" style="color: var(--accent2);">🖥 Layer 2 — Infrastructure (RAG + DB)</div>
+            <div class="layer-desc">GPU box running BGEM3/Bengali-SBERT embeddings + FAISS + reranker + MongoDB · Fixed, per-month</div>
+            <div style="margin-top: 0.6rem; display:flex; gap:0.5rem; flex-wrap:wrap;">
+              <span class="pill purple">AWS HA: ~$770/mo</span>
+              <span class="pill purple">Offline GPU: $300/mo + $16K once</span>
+            </div>
+          </div>
+          <div class="layer-amt" style="color: var(--accent2); text-align:right; white-space:nowrap; padding-left:1rem;">18–28%<br><span style="font-size:0.75rem; color:var(--muted); font-weight:400;">of total bill</span></div>
+        </div>
+        <div class="layer-block layer-total" style="margin-top:12px;">
+          <div>
+            <div class="layer-title" style="color: var(--accent4);">= Total Run Cost</div>
+            <div class="layer-desc">Layer 1 (API) + Layer 2 (Infra) — embeddings live in infra, answers hit a paid API. Add them directly.</div>
+          </div>
+          <div class="layer-amt" style="color: var(--accent4); text-align:right; white-space:nowrap; padding-left:1rem;">$4,261/mo<br><span style="font-size:0.75rem; color:var(--muted); font-weight:400;">recommended</span></div>
+        </div>
+      </div>
+
+      <div class="callout blue">
+        <strong>Why no overlap?</strong> The deck's cost-optimization slide says <em>"self-host embedding model (BGEM3 / Bengali-SBERT) — eliminates the embedding API cost entirely."</em> That is exactly what Layer 2 pays for. So embeddings = infra (fixed), answers = API (variable). You add them.
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════ SLIDE 3 — API PATHS ══════════════════════ -->
+  <div class="slide" id="slide-2">
+    <div class="slide-inner">
+      <div class="slide-tag">Slide 3 of 9 · Layer 1 — API Cost</div>
+      <h2 class="slide-title">Three API Routing Paths</h2>
+      <p class="subtitle">Each path is API-only cost at ~10K DAU full cap. Infrastructure is separate.</p>
+
+      <div class="card-grid cols-3" style="margin-bottom:1.8rem;">
+        <div class="card accent-green">
+          <div class="card-label">Path A — Cheapest</div>
+          <div class="card-value green">$2,366<span style="font-size:1rem; font-weight:500;">/mo</span></div>
+          <div class="card-sub" style="color: var(--accent4);">290K BDT/month</div>
+          <div style="margin-top:0.8rem; font-size:0.8rem; color:var(--muted);">All Gemini Flash-Lite · API margin: <strong style="color:var(--accent4);">64%</strong></div>
+        </div>
+        <div class="card accent-blue" style="border: 2px solid var(--accent1);">
+          <div class="card-label">Path B — Recommended ⭐</div>
+          <div class="card-value blue">$3,344<span style="font-size:1rem; font-weight:500;">/mo</span></div>
+          <div class="card-sub" style="color: var(--accent1);">411K BDT/month</div>
+          <div style="margin-top:0.8rem; font-size:0.8rem; color:var(--muted);">Hybrid: Lite + Mini + Flash · API margin: <strong style="color:var(--accent1);">22%</strong></div>
+        </div>
+        <div class="card accent-purple">
+          <div class="card-label">Path C — Quality-First</div>
+          <div class="card-value purple">$3,549<span style="font-size:1rem; font-weight:500;">/mo</span></div>
+          <div class="card-sub" style="color: var(--accent2);">436K BDT/month</div>
+          <div style="margin-top:0.8rem; font-size:0.8rem; color:var(--muted);">All GPT-4o Mini · API margin: highest quality</div>
+        </div>
+      </div>
+
+      <div class="section-header">Cost span across API paths</div>
+      <div class="bar-wrap">
+        <div class="bar-row">
+          <div class="bar-name">Path A (Flash-Lite)</div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:66.7%; background: linear-gradient(90deg, var(--accent4), #20b57a);">$2,366</div>
+          </div>
+          <div class="bar-val">290K BDT</div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-name">Path B (Hybrid) ⭐</div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:94.2%; background: linear-gradient(90deg, var(--accent1), #3a7bd5);">$3,344</div>
+          </div>
+          <div class="bar-val">411K BDT</div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-name">Path C (GPT-4o Mini)</div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:100%; background: linear-gradient(90deg, var(--accent2), #8b5cf6);">$3,549</div>
+          </div>
+          <div class="bar-val">436K BDT</div>
+        </div>
+      </div>
+
+      <div class="callout yellow" style="margin-top:1.5rem;">
+        <strong>Note:</strong> Deck margins are API-only, at full usage cap. Folding in Layer 2 compresses them by a few more points.
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════ SLIDE 4 — INFRA COST ══════════════════════ -->
+  <div class="slide" id="slide-3">
+    <div class="slide-inner">
+      <div class="slide-tag">Slide 4 of 9 · Layer 2 — Infra Cost</div>
+      <h2 class="slide-title">Infrastructure Options</h2>
+      <p class="subtitle">Fixed monthly cost for RAG retrieval, embeddings, FAISS, reranker + MongoDB Atlas.</p>
+
+      <div class="split" style="margin-bottom: 1.5rem;">
+        <div>
+          <div class="section-header">Compute (RAG GPU)</div>
+          <table class="data-table">
+            <thead><tr><th>Option</th><th>$/month</th><th>One-time</th></tr></thead>
+            <tbody>
+              <tr><td>AWS single instance (SP)</td><td>$374</td><td>—</td></tr>
+              <tr class="highlight-row"><td><strong>AWS HA pair (SP)</strong> <span class="badge rec">Production</span></td><td><strong>$770</strong></td><td>—</td></tr>
+              <tr><td>AWS HA pair (on-demand)</td><td>$1,176</td><td>—</td></tr>
+              <tr><td>Offline GPU (buy)</td><td>$300</td><td>$16,000</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <div class="section-header">Infra Subtotals (Compute + Mongo M20)</div>
+          <table class="data-table">
+            <thead><tr><th>Infra Choice</th><th>$/month</th><th>One-time</th></tr></thead>
+            <tbody>
+              <tr><td>AWS single + Mongo (pilot)</td><td>~$521</td><td>—</td></tr>
+              <tr class="highlight-row"><td><strong>AWS HA + Mongo</strong> <span class="badge rec">Rec.</span></td><td><strong>~$917</strong></td><td>—</td></tr>
+              <tr><td>Offline GPU + Mongo</td><td>~$447</td><td>$16,000</td></tr>
+            </tbody>
+          </table>
+          <div style="margin-top:1rem; padding: 1rem 1.2rem; background: var(--card); border: 1px solid var(--border); border-radius:10px;">
+            <div class="card-label">MongoDB Atlas M20</div>
+            <div style="font-size:1.4rem; font-weight:800; color: var(--accent5);">$147<span style="font-size:0.85rem; font-weight:400; color:var(--muted);">/month</span></div>
+            <div style="font-size:0.78rem; color:var(--muted); margin-top:0.3rem;">Chat history + index metadata</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout purple">
+        <strong>Key insight:</strong> Infra is a <em>fixed</em> cost — it barely moves between 5K and 10K students. The GPU instance runs the same whether you serve light or heavy usage. This is fundamentally different from Layer 1 (API), which scales with every query.
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════ SLIDE 5 — COMBINED TABLE ══════════════════════ -->
+  <div class="slide" id="slide-4">
+    <div class="slide-inner">
+      <div class="slide-tag">Slide 5 of 9 · Combined Cost</div>
+      <h2 class="slide-title">API + Infra: Monthly Total</h2>
+      <p class="subtitle">All four planning scenarios — API cost + infrastructure cost side by side.</p>
+
+      <table class="data-table" style="margin-bottom:1.8rem;">
+        <thead>
+          <tr>
+            <th>Scenario</th>
+            <th>API L1 $/mo</th>
+            <th>Infra L2 $/mo</th>
+            <th>Total $/mo</th>
+            <th>Total BDT/mo</th>
+            <th>One-time</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="badge lean">Lean</span> Path A + AWS single + Mongo</td>
+            <td>$2,366</td><td>$521</td><td><strong>~$2,887</strong></td><td><strong>~354K</strong></td><td>—</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><span class="badge rec">Recommended</span> Path B + AWS HA + Mongo</td>
+            <td>$3,344</td><td>$917</td><td><strong>~$4,261</strong></td><td><strong>~522K</strong></td><td>—</td>
+          </tr>
+          <tr>
+            <td><span class="badge quality">Quality</span> Path C + AWS HA + Mongo</td>
+            <td>$3,549</td><td>$917</td><td><strong>~$4,466</strong></td><td><strong>~547K</strong></td><td>—</td>
+          </tr>
+          <tr>
+            <td><span class="badge buy">Buy-infra</span> Path B + Offline GPU + Mongo</td>
+            <td>$3,344</td><td>$447</td><td><strong>~$3,791</strong></td><td><strong>~464K</strong></td><td>$16,000</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout green">
+        <strong>✅ Sanity check:</strong> <code style="background:var(--highlight); padding:0.1rem 0.4rem; border-radius:4px; font-family:'JetBrains Mono',monospace; font-size:0.82rem;">AWS_PRICING_BREAKDOWN.md</code> lists <em>"$3,000–5,000/mo = HA pair + Flash + Mongo, 10K students/day."</em> The <strong>Recommended ~$4,261/mo</strong> lands squarely in that band — both documents agree independently.
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════ SLIDE 6 — API DOMINATES ══════════════════════ -->
+  <div class="slide" id="slide-5">
+    <div class="slide-inner">
+      <div class="slide-tag">Slide 6 of 9 · Key Insight</div>
+      <h2 class="slide-title">API Dominates the Bill: 78%</h2>
+      <p class="subtitle">At the recommended scenario — the API is the cost, not the servers.</p>
+
+      <div class="split" style="margin-bottom: 2rem;">
+        <div>
+          <div class="section-header">Recommended scenario breakdown</div>
+          <div style="margin-bottom: 1.2rem;">
+            <div class="cost-stack">
+              <div class="stack-api" style="width:78.5%;">API 78%</div>
+              <div class="stack-infra" style="width:21.5%;">Infra 22%</div>
+            </div>
+          </div>
+          <div class="bar-wrap">
+            <div class="bar-row">
+              <div class="bar-name" style="text-align:left; min-width:120px; color:var(--accent1);">API (Layer 1)</div>
+              <div class="bar-track">
+                <div class="bar-fill" style="width:78.5%; background: linear-gradient(90deg, var(--accent1), #3a7bd5);">$3,344 · 78%</div>
+              </div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-name" style="text-align:left; min-width:120px; color:var(--accent2);">Infra (Layer 2)</div>
+              <div class="bar-track">
+                <div class="bar-fill" style="width:21.5%; background: linear-gradient(90deg, var(--accent2), #8b5cf6);">$917 · 22%</div>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top: 1.5rem; padding: 1.2rem 1.5rem; background: var(--card); border: 1px solid var(--border); border-radius:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; padding: 0.5rem 0; border-bottom: 1px solid var(--border);">
+              <span style="color:var(--muted);">API (Layer 1)</span>
+              <span style="font-family:'JetBrains Mono',monospace; color:var(--accent1);">$3,344</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; padding: 0.5rem 0; border-bottom: 1px solid var(--border);">
+              <span style="color:var(--muted);">Infra (Layer 2)</span>
+              <span style="font-family:'JetBrains Mono',monospace; color:var(--accent2);">+ $917</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; padding: 0.5rem 0 0;">
+              <span style="font-weight:700;">Total</span>
+              <span style="font-family:'JetBrains Mono',monospace; color:var(--accent4); font-weight:800; font-size:1.2rem;">= $4,261</span>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:1rem;">
+          <div class="section-header">What swings the total?</div>
+          <div class="card accent-blue">
+            <div class="card-label">Choosing API Path (A → C)</div>
+            <div class="card-value blue">±$1,183<span style="font-size:0.9rem;">/mo</span></div>
+            <div class="card-sub">The bigger lever — optimizing the API path</div>
+          </div>
+          <div class="card accent-purple">
+            <div class="card-label">Buy vs Rent Infra</div>
+            <div class="card-value purple">±$470<span style="font-size:0.9rem;">/mo</span></div>
+            <div class="card-sub">The smaller lever — only 22% of the bill</div>
+          </div>
+          <div class="callout blue">
+            <strong>Implication:</strong> Optimize Layer 1 first. Semantic caching, tiered model routing, free-tier hard caps, prompt/token compression — attack the 78%. Get routing + caching right <em>before</em> agonizing over GPU procurement.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════ SLIDE 7 — ANNUAL ══════════════════════ -->
+  <div class="slide" id="slide-6">
+    <div class="slide-inner">
+      <div class="slide-tag">Slide 7 of 9 · Multi-Year Projection</div>
+      <h2 class="slide-title">Annual & Multi-Year Cost</h2>
+      <p class="subtitle">Buy-vs-rent break-even is ~month 33, unaffected by API costs (both options make the same LLM calls).</p>
+
+      <table class="data-table" style="margin-bottom:1.8rem;">
+        <thead>
+          <tr><th>Scenario</th><th>Year 1</th><th>Year 2</th><th>Year 3 (cumulative)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="badge lean">Lean</span> AWS single</td><td>~$34,600</td><td>~$69,300</td><td>~$104,000</td></tr>
+          <tr class="highlight-row">
+            <td><span class="badge rec">Recommended</span> AWS HA</td>
+            <td><strong>~$51,100</strong></td><td>~$102,300</td><td>~$153,400</td>
+          </tr>
+          <tr><td><span class="badge quality">Quality</span> AWS HA</td><td>~$53,600</td><td>~$107,200</td><td>~$160,800</td></tr>
+          <tr><td><span class="badge buy">Buy-infra</span> Offline GPU ¹</td><td>~$61,500</td><td>~$107,000</td><td>~$152,500</td></tr>
+        </tbody>
+      </table>
+      <p style="font-size:0.78rem; color:var(--muted); margin-bottom:1.5rem;">¹ Year 1 includes $16,000 GPU CapEx. Years 2+ run ~$45,500/yr.</p>
+
+      <div class="split">
+        <div class="callout yellow">
+          <strong>Break-even: ~Month 33</strong><br>
+          API layer cancels out of the buy-vs-rent comparison (both paths call the same LLMs). The decision is purely on Layer 2: <br>$16,000 CapEx vs ~$470/mo infra saving ($770 AWS HA → $300 offline).
+        </div>
+        <div class="card accent-green">
+          <div class="card-label">Year 1 Recommended</div>
+          <div class="card-value green">$51,100</div>
+          <div class="card-sub">≈ 51 lac BDT · AWS HA + Hybrid API + MongoDB</div>
+          <div style="margin-top:0.8rem; font-size:0.8rem; color:var(--muted);">Rent infra in Year 1 — buy break-even is ~month 33, buy only makes sense in Year 3+</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════ SLIDE 8 — 1 LAC FLOOR ══════════════════════ -->
+  <div class="slide" id="slide-7">
+    <div class="slide-inner">
+      <div class="slide-tag">Slide 8 of 9 · Floor Scenario</div>
+      <h2 class="slide-title">The ~1 Lac BDT Floor</h2>
+      <p class="subtitle">Cheapest possible operation <em>without</em> breaking two hard constraints: must use paid API + must stay in the cloud.</p>
+
+      <div class="split wide-left">
+        <div>
+          <div class="section-header">How it stacks down to the floor</div>
+          <table class="data-table" style="margin-bottom:1.2rem;">
+            <thead><tr><th>Stage</th><th>API/mo</th><th>Infra/mo</th><th>All-in</th><th>BDT</th></tr></thead>
+            <tbody>
+              <tr><td>Constrained baseline (Path A + AWS single + M20)</td><td>$2,366</td><td>$521</td><td>~$2,887</td><td>~3.5 lac</td></tr>
+              <tr><td>+ pre-gen & semantic cache (~65% hit)</td><td>~$830</td><td>~$430</td><td>~$1,260</td><td>~1.5 lac</td></tr>
+              <tr><td>+ context caching + token/output trim</td><td>~$560</td><td>~$400</td><td>~$960</td><td>~1.2 lac</td></tr>
+              <tr class="highlight-row"><td>+ M10/self-host Mongo, no ALB, scale-to-zero</td><td>~$560</td><td>~$330</td><td><strong>~$890</strong></td><td><strong>~1.08 lac</strong></td></tr>
+            </tbody>
+          </table>
+
+          <div class="section-header">Three conditions — miss any one and you're above 1 lac</div>
+          <div class="step-list">
+            <div class="step">
+              <div class="step-num">1</div>
+              <div class="step-text"><strong>High cache-hit rate (~65%)</strong> — The whole game. Drops API from ~2.9 lac uncached to ~68K. At ~40% hit you land nearer 1.6–1.8 lac. <em>Measure against real question set first.</em></div>
+            </div>
+            <div class="step">
+              <div class="step-num">2</div>
+              <div class="step-text"><strong>Single GPU instance, no HA</strong> — ~40K infra assumes one instance. Adding HA failover doubles infra (~$700/mo) → total ~1.5 lac. 1 lac is a lean/pilot number.</div>
+            </div>
+            <div class="step">
+              <div class="step-num">3</div>
+              <div class="step-text"><strong>Full optimization actually shipped</strong> — pre-generated answer bank, Gemini context caching (~75% off cached input), Top-K/chunk trimming, output caps. Un-optimized Flash-Lite + cloud GPU is ~2.5–3 lac.</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:1rem;">
+          <div class="card accent-green">
+            <div class="card-label">Floor (best case)</div>
+            <div class="card-value green">~$890</div>
+            <div style="color: var(--accent4); font-size:1rem; font-weight:700;">~1.08 lac BDT/mo</div>
+            <div class="card-sub">Single L4 · scale-to-zero · M10 Mongo · no ALB · 65% cache-hit</div>
+          </div>
+          <div class="callout blue">
+            <strong>⚙️ Recommended config:</strong><br>
+            Single AWS <code style="background:var(--highlight); padding: 0.1rem 0.3rem; border-radius:3px; font-size:0.8rem;">g6.xlarge</code> (1× NVIDIA L4) on 1-yr Savings Plan, scale-to-zero off-peak, no load balancer, Cloudflare in front, MongoDB Atlas M10.
+          </div>
+          <div class="callout yellow">
+            <strong>⚡ Master lever:</strong> Cache-hit rate cuts the API bill <em>and</em> shrinks the GPU instance (cached queries skip retrieval entirely) — the one move that lowers <em>both</em> layers at once. Drive it up before anything else.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════ SLIDE 9 — BOTTOM LINE ══════════════════════ -->
+  <div class="slide" id="slide-8">
+    <div class="slide-inner" style="justify-content:center;">
+      <div class="slide-tag">Slide 9 of 9 · Bottom Line</div>
+      <h2 class="slide-title">Bottom Line & Action Items</h2>
+      <p class="subtitle">The numbers you need to plan with. The levers to pull. The decision to make.</p>
+
+      <div class="card-grid cols-3" style="margin-bottom:1.8rem;">
+        <div class="card accent-green">
+          <div class="card-label">Plan for (Monthly)</div>
+          <div class="card-value green">~$4,300</div>
+          <div style="color:var(--accent4); font-weight:700;">~520K BDT</div>
+          <div class="card-sub">10K DAU full-cap · Hybrid API · AWS HA · MongoDB</div>
+        </div>
+        <div class="card accent-blue">
+          <div class="card-label">API Share of Bill</div>
+          <div class="card-value blue">~78%</div>
+          <div class="card-sub">$3,344 of $4,261 — the primary lever</div>
+        </div>
+        <div class="card accent-yellow">
+          <div class="card-label">Infra Break-even (Buy)</div>
+          <div class="card-value yellow">Month 33</div>
+          <div class="card-sub">$16K CapEx vs $470/mo saving — rent in Year 1</div>
+        </div>
+      </div>
+
+      <div class="section-header">Action plan</div>
+      <div class="step-list" style="margin-bottom: 1.5rem;">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-text"><strong>Rent infrastructure in Year 1.</strong> Buy break-even is ~month 33. Don't spend $16,000 upfront before you have validated query volume.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-text"><strong>Attack Layer 1 first (the 78%).</strong> Implement semantic caching, tiered model routing, free-tier hard caps, and prompt/token compression before optimizing servers.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-text"><strong>Measure cache-hit rate on real traffic.</strong> This single metric controls both API cost and GPU instance size. It is the master lever.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-text"><strong>Verify token volumes before committing budget.</strong> All figures are 2026 estimates. API cost scales with usage — real per-user query volume is the biggest unknown.</div>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <strong>📌 API scales with usage. Infra doesn't.</strong> — The single most important relationship in this analysis. At 5K students light usage: ~$1,460/mo all-in. At 10K DAU full cap: ~$4,261/mo. Same infra (~$917), very different API bill.
+      </div>
+    </div>
+  </div>
+
+</div><!-- /deck -->
+
+<!-- ── NAV ── -->
+<div class="nav" id="nav">
+  <button id="prev-btn" onclick="go(-1)" disabled>&#8592;</button>
+  <div class="dots" id="dots"></div>
+  <span class="slide-counter" id="counter">1 / 9</span>
+  <button id="next-btn" onclick="go(1)">&#8594;</button>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+
+  const dotsEl = document.getElementById('dots');
+  const counterEl = document.getElementById('counter');
+  const prevBtn = document.getElementById('prev-btn');
+  const nextBtn = document.getElementById('next-btn');
+
+  // Build dots
+  slides.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === 0 ? ' active' : '');
+    d.onclick = () => goTo(i);
+    dotsEl.appendChild(d);
+  });
+
+  function goTo(n) {
+    if (n < 0 || n >= total) return;
+    slides[current].classList.remove('active');
+    slides[current].classList.add('exit');
+    setTimeout(() => slides[current - (current - n > 0 ? 0 : 0) === n ? current : current].classList.remove('exit'), 500);
+    const prev = current;
+    current = n;
+    slides[prev].classList.remove('active');
+    setTimeout(() => slides[prev].classList.remove('exit'), 500);
+    slides[prev].classList.add('exit');
+    slides[current].classList.add('active');
+    slides[current].classList.remove('exit');
+
+    dotsEl.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === current));
+    counterEl.textContent = `${current + 1} / ${total}`;
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === total - 1;
+  }
+
+  function go(dir) { goTo(current + dir); }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') go(1);
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') go(-1);
+  });
+
+  // Touch/swipe support
+  let touchStartX = 0;
+  document.addEventListener('touchstart', e => touchStartX = e.touches[0].clientX);
+  document.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
+  });
+</script>
+</body>
+</html>
